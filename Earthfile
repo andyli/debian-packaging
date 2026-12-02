@@ -97,6 +97,29 @@ earthly:
 devcontainer:
     FROM +devcontainer-base
 
+    # Install upstream GnuPG (https://repos.gnupg.org/deb/gnupg/).
+    # gpg 2.4's keyboxd client mis-parses PUBKEY_INFO from the host's
+    # forwarded keyboxd (2.5), so `gpg --verify` can't find any key.
+    ARG GNUPG_REPO_SUITE=trixie
+    ARG GNUPG_REPO_KEY_FPR=32097B719B3745D6E61DDA1B85C45AE3E1A2B355
+    RUN curl -fsSL "https://repos.gnupg.org/deb/gnupg/${GNUPG_REPO_SUITE}/gnupg-signing-key.gpg" -o /tmp/gnupg-signing-key.asc \
+        && gpg --show-keys --with-colons /tmp/gnupg-signing-key.asc | grep -qx "fpr:::::::::${GNUPG_REPO_KEY_FPR}:" \
+        && gpg --dearmor < /tmp/gnupg-signing-key.asc > /usr/share/keyrings/gnupg-keyring.gpg \
+        && chmod a+r /usr/share/keyrings/gnupg-keyring.gpg \
+        && rm /tmp/gnupg-signing-key.asc \
+        && printf '%s\n' \
+            'Types: deb' \
+            "URIs: https://repos.gnupg.org/deb/gnupg/${GNUPG_REPO_SUITE}/" \
+            "Suites: ${GNUPG_REPO_SUITE}" \
+            'Components: main' \
+            'Signed-By: /usr/share/keyrings/gnupg-keyring.gpg' \
+            > /etc/apt/sources.list.d/gnupg.sources \
+        && apt-get update \
+        && apt-get install -qqy gnupg \
+        && gpg --version | head -n1 | grep -q ' 2\.5\.' \
+        && apt-get clean -y \
+        && rm -rf /var/lib/apt/lists/*
+
     ENV DEBIAN_FRONTEND=
 
     # Install earthly
