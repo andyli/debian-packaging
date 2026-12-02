@@ -12,6 +12,11 @@ $unshare_mmdebstrap_keep_tarball = 1;
 # use apt-cacher-ng from docker-compose
 push @{$unshare_mmdebstrap_extra_args}, "*", ['--aptopt=Acquire::http { Proxy "http://apt-proxy:3142"; }'];
 
+# mmdebstrap only enables "main" by default, but on Ubuntu many build deps
+# (and aptitude, needed by $build_dep_resolver below) are in "universe".
+# Keys are matched against the distribution name; add new Ubuntu releases here.
+push @{$unshare_mmdebstrap_extra_args}, qr/^(bionic|focal|jammy|noble|plucky|questing)(-|$)/, ['--components=main,restricted,universe,multiverse'];
+
 # the "clean source" step requires installing all the build deps
 $clean_source = 0;
 

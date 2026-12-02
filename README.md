@@ -22,9 +22,16 @@ https://www.39digits.com/signed-git-commits-on-wsl2-using-visual-studio-code
     ```
  * `git config --global --add safe.directory '*'` to avoid `git`/`gbp` triggering `fatal: detected dubious ownership in repository`
 
-# Update sbuild
+# sbuild chroots
 
-Just remove the chroot and let sbuild recreate by itself in the next run.
+sbuild runs in `unshare` mode (see `.devcontainer/.sbuildrc`).
+It creates the chroot tarball `~/.cache/sbuild/$DIST-$ARCH.tar` with mmdebstrap automatically on the first build for a distribution.
+
+For Ubuntu, the chroot is created with the `main,restricted,universe,multiverse` components.
+When building for a new Ubuntu release, add its code name to the `--components` rule in `.devcontainer/.sbuildrc`,
+otherwise only `main` is enabled and the build fails with `Package 'aptitude' has no installation candidate` / `Failed to explain bd-uninstallable`.
+
+To update a chroot, or after changing the chroot settings in `.sbuildrc`, remove the tarball and let sbuild recreate it in the next run.
 ```sh
 rm ~/.cache/sbuild/*
 ```
@@ -104,11 +111,12 @@ export SOURCE=unstable
 export DEST=jammy
 # $PPA should be a host name defined in .devcontainer/dput.cf
 export PPA=onthewings-ocaml
+export PACKAGE=haxe
 
 # edit .devcontainer/.sbuildrc if needed:
 # - set $extra_repositories to use ubuntu backports and/or PPA
 # - set $force_orig_source = 1 if it's a new version
+# - make sure $DEST is covered by the Ubuntu --components rule (see "sbuild chroots" above)
 
-mk-sbuild $DEST
-backportpackage --source=$SOURCE --destination=$DEST --release-pocket --build --upload=$PPA
+backportpackage --source=$SOURCE --destination=$DEST --release-pocket --build --upload=$PPA $PACKAGE
 ```
