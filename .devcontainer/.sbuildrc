@@ -12,6 +12,9 @@ $unshare_mmdebstrap_keep_tarball = 1;
 # use apt-cacher-ng from docker-compose
 push @{$unshare_mmdebstrap_extra_args}, "*", ['--aptopt=Acquire::http { Proxy "http://apt-proxy:3142"; }'];
 
+# the "clean source" step requires installing all the build deps
+$clean_source = 0;
+
 # Default distribution to build.
 $distribution = "unstable";
 
