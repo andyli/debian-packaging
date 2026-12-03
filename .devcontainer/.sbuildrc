@@ -9,6 +9,8 @@ $external_commands = {
 # keep the chroot tarball at ~/.cache/sbuild/
 $unshare_mmdebstrap_keep_tarball = 1;
 
+# Note: These args are only used when the chroot tarball is (re)created: delete ~/.cache/sbuild/<dist>-<arch>.tar after changing them.
+
 # use apt-cacher-ng from docker-compose
 push @{$unshare_mmdebstrap_extra_args}, "*", ['--aptopt=Acquire::http { Proxy "http://apt-proxy:3142"; }'];
 
@@ -17,17 +19,18 @@ push @{$unshare_mmdebstrap_extra_args}, "*", ['--aptopt=Acquire::http { Proxy "h
 # Keys are matched against the distribution name; add new Ubuntu releases here.
 push @{$unshare_mmdebstrap_extra_args}, qr/^(bionic|focal|jammy|noble|plucky|questing)(-|$)/, ['--components=main,restricted,universe,multiverse'];
 
+# Ubuntu backports. Derived from the main sources.list line so the mirror is
+# right for the arch (ports.ubuntu.com for arm64, archive.ubuntu.com for amd64).
+push @{$unshare_mmdebstrap_extra_args}, qr/^(bionic|focal|jammy|noble|plucky|questing)(-|$)/, ['--setup-hook=sed -n "1s/ $MMDEBSTRAP_SUITE / $MMDEBSTRAP_SUITE-backports /p" "$1"/etc/apt/sources.list > "$1"/etc/apt/sources.list.d/backports.list'];
+# PPA onthewings-ocaml (PPAs only have "main")
+push @{$unshare_mmdebstrap_extra_args}, qr/^(bionic|focal|jammy|noble|plucky|questing)(-|$)/, ['--setup-hook=echo "deb [trusted=yes] http://ppa.launchpadcontent.net/onthewings/ocaml/ubuntu $MMDEBSTRAP_SUITE main" > "$1"/etc/apt/sources.list.d/onthewings-ocaml.list'];
+
 # the "clean source" step requires installing all the build deps
 $clean_source = 0;
 
 # Default distribution to build.
 $distribution = "unstable";
 
-# https://wiki.ubuntu.com/SimpleSbuild#Temporarily_adding_PPAs
-$extra_repositories = [
-    # "deb http://archive.ubuntu.com/ubuntu jammy-backports main restricted universe multiverse",
-    # "deb [trusted=yes] http://ppa.launchpadcontent.net/onthewings/ocaml/ubuntu jammy main",
-];
 # Somehow backports wouldn't be used when using the default "apt" resolver.
 # https://unix.stackexchange.com/questions/298001/building-with-sbuild-and-backports
 $build_dep_resolver = 'aptitude';
