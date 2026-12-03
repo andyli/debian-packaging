@@ -7,7 +7,6 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker-host.sock
       - ./.devscripts:/home/vscode/.devscripts
-      - ./.sbuildrc:/home/vscode/.sbuildrc
       - ./.quiltrc:/home/vscode/.quiltrc
       - ./dput.cf:/home/vscode/.config/dput/dput.cf
       - ./timezone:/etc/timezone
@@ -21,6 +20,7 @@ services:
       - EARTHLY_USE_INLINE_CACHE=true
       - EARTHLY_SAVE_INLINE_CACHE=true
       - GIT_EDITOR=code --wait
+      - SBUILD_CONFIG=/workspace/.devcontainer/.sbuildrc
     user: vscode
     entrypoint: /usr/local/share/docker-init.sh
     command: sleep infinity
