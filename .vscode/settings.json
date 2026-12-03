@@ -1,5 +1,8 @@
 {
     "terminal.integrated.scrollback": 100000,
+    "files.associations": {
+        ".sbuildrc": "perl"
+    },
     "[debian-changelog]": {
         "editor.rulers": [80],
         "files.trimTrailingWhitespace": true
